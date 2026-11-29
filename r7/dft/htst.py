@@ -18,17 +18,29 @@ if delta != 0.01:
     label = f'{label}_d{int(round(delta*100)):02d}'
 tight = {} if delta == 0.01 else dict(convergence={'density': 1e-6, 'forces': 1e-4})
 
+IDX = [int(x) for x in os.environ['HTST_IDX'].split(',')] if os.environ.get('HTST_IDX') else None   # e.g. 89,88,104
+MIN2 = os.environ.get('HTST_MIN2')            # optional second minimum (reverse hop) sharing the same saddle
+
+
 def subset(at):
+    if IDX:
+        return list(IDX)
     i, k = 89, 93
     h = [n for n, s in enumerate(at.get_chemical_symbols()) if s == 'H']
     dmin = [min(at.get_distance(i, j, mic=True), at.get_distance(k, j, mic=True)) for j in h]
     return [i, k, h[int(np.argmin(dmin))]]
 
 out = {}
-for tag, at in (('min', read(fmin)), ('saddle', read(fband, index=isad))):
+states = [('min', read(fmin)), ('saddle', read(fband, index=isad))] + ([('min2', read(MIN2))] if MIN2 else [])
+for tag, at in states:
     at = at.copy()
     if q == 0:   # neutral DB: start spin-polarized so it does not fall into the non-magnetic state
         m = np.zeros(len(at)); m[89] = m[93] = 0.5; at.set_initial_magnetic_moments(m)
+    if tag == 'min2' and os.environ.get('HTST_SEED2'):   # e.g. '88:1,93:-1': broken-symmetry DB pair after the hop
+        m = np.zeros(len(at))
+        for kv in os.environ['HTST_SEED2'].split(','):
+            a_, v_ = kv.split(':'); m[int(a_)] = float(v_)
+        at.set_initial_magnetic_moments(m)
     zj = (at.positions[:, 2].max() + 5.0, at.cell[2, 2] - 2.0)   # fixed: displacements must not move the jellium
     at.calc = make_calc(at, 'dzp', q, txt=f'runs/htst_{label}_{tag}.txt', zjell=zj, **tight)
     idx = subset(at)
@@ -45,6 +57,10 @@ if len(fs) == len(fm) - 1 and n_imag == 1:
 else:
     out['nu_Hz'] = None
 out['n_imag_saddle'] = n_imag
+if MIN2:
+    f2 = np.array([x[0] for x in out['min2']['freqs_cm']])
+    ok2 = len(fs) == len(f2) - 1 and n_imag == 1 and all(x[1] == 0 for x in out['min2']['freqs_cm'])
+    out['nu_rev_Hz'] = float(c*np.prod(f2)/np.prod(fs)) if ok2 else None
 if world.rank == 0:
     json.dump(out, open(f'runs/htst_{label}.json', 'w'), indent=1)
     print(label, 'prefactor', out['nu_Hz'], 'imaginary modes at saddle', n_imag)
