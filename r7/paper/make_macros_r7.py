@@ -54,9 +54,41 @@ M['DzMinus'] = f(D['DB_atom_dz_on_charging']['DB-']); M['DzPlus'] = f(-D['DB_ato
 M['SpinMoment'] = f(D['spin_check']['magmom_min'], 2); M['SpinDiff'] = f(abs(D['spin_check']['Ea_spin'] - D['DB0']['Ea'])*1e3, 2)
 M['NebStepsMinus'] = str(D['DB-']['steps'])
 S = N['stability']
-M['LifeZero'] = sci(S['DB0']['Hill_clean_meas']['mean_life_yr']); M['LifeZeroPh'] = sci(S['DB0']['phonon']['mean_life_yr'])
-M['LifeMinus'] = sci(S['DB-']['Hill_clean_meas']['mean_life_yr']); M['LifeMinusPh'] = sci(S['DB-']['phonon']['mean_life_yr'])
+# lifetimes now use the computed (HTST) prefactor; DB+ has none computed and uses 1e13 Hz
+M['LifeZero'] = sci(S['DB0']['htst']['mean_life_yr']); M['LifeZeroPh'] = sci(S['DB0']['phonon']['mean_life_yr'])
+M['LifeMinus'] = sci(S['DB-']['htst']['mean_life_yr']); M['LifeMinusPh'] = sci(S['DB-']['phonon']['mean_life_yr'])
 M['LifePlus'] = f(S['DB+']['Hill_clean_meas']['mean_life_yr'], 1); M['LifePlusPhDays'] = f(S['DB+']['phonon']['mean_life_yr']*365.25, 0)
+M['LifePlusDays'] = f(S['DB+']['htst']['mean_life_yr']*365.25, 0)
+M['FlipsZero'] = f(S['DB0']['side_flips_per_DB_year_82C'], 0); M['FlipsMinus'] = f(S['DB-']['side_flips_per_DB_year_82C'], 0)
+M['NuZero'] = sci(N['htst']['DB0']); M['NuMinus'] = sci(N['htst']['DBm']); M['NuMinusB'] = sci(N['htst']['DBm_delta001'])
+M['EaMinusOld'] = f(D['DB-']['Ea_old_band']); M['SaddleNew'] = f(D['DB-']['saddle_new'], 3); M['SaddleOld'] = f(D['DB-']['saddle_old'], 3)
+# bare-dimer sites
+Bd = N['bare']
+M['HopIn'] = f(Bd['Ea_fwd']); M['HopBack'] = f(Bd['Ea_bwd']); M['HopdE'] = f(Bd['dE']); M['HopNu'] = sci(Bd['nu_fwd'])
+M['HopNuBack'] = sci(Bd['nu_bwd']); M['HopImag'] = f(Bd['imag_saddle_cm'][0], 0); M['HopUpDown'] = f(abs(Bd['Ea_fwd_up'] - Bd['Ea_fwd_down'])*1e3, 1)
+M['HopLifeRT'] = sci(Bd['T27C']['damage_life_yr']); M['HealRTyr'] = f(Bd['T27C']['heal_time_s']/3.156e7, 0)
+M['HealEightyFiveH'] = f(Bd['T85C']['heal_time_s']/3600, 0); M['HealHundredTenH'] = f(Bd['T110C']['heal_time_s']/3600, 1)
+M['FeqRT'] = sci(Bd['T27C']['f_eq']); M['FeqEightyFive'] = sci(Bd['T85C']['f_eq']); M['FeqHundredTen'] = sci(Bd['T110C']['f_eq'])
+M['DamagedChip'] = sci(Bd['damaged_sites_chip_85C'])
+M['ChipTlimFour'] = f(Bd['chip_T_limit_C']['0.0001'], 0); M['ChipTlimSix'] = f(Bd['chip_T_limit_C']['1e-06'], 0)
+M['AnnealBareSix'] = f(Bd['anneal_T_limit_C']['1e-06'], 0); M['AnnealBareFour'] = f(Bd['anneal_T_limit_C']['0.0001'], 0)
+M['BSminusTriplet'] = f(Bd['E_final_BS_minus_relax_meV'], 1)
+Fl = N['flip']
+M['FlipQm'] = f(Fl['Ea_qm'], 3); M['FlipQz'] = f(Fl['Ea_q0'], 3); M['FlipPsQm'] = f(Fl['period_ps_qm'], 0); M['FlipPsQz'] = f(Fl['period_ps_q0'], 0)
+M['OffNear'] = f(Fl['offset_near'], 2); M['OffDimer'] = f(Fl['offset_dimer'], 2)
+Sd = N['side']
+M['SideBudget'] = f(Sd['budget_meV'], 1); M['SideSingle'] = f(Sd['single_db_p99_meV'], 1); M['SideSingleOver'] = f(100*Sd['single_db_over'], 0)
+M['SideBare'] = f(Sd['bare_p99_meV'], 2); M['SideBareLoss'] = sci(Sd['bare_loss_p99'])
+Cv = N['conv']
+M['ConvGamma'] = f(Cv['q0_gamma_lcao'], 3); M['ConvK'] = f(Cv['q0_k221_lcao'], 3); M['ConvPW'] = f(Cv['q0_gamma_pw400'], 3)
+M['ConvJell'] = f(abs(Cv['qm_jell_plus3A'] - Cv['qm_jell_as_used'])*1e3, 2)
+M['ConvKpct'] = f(100*abs(Cv['q0_k221_lcao']/Cv['q0_gamma_lcao'] - 1), 0); M['ConvPWpct'] = f(100*abs(Cv['q0_gamma_pw400']/Cv['q0_gamma_lcao'] - 1), 0)
+if 'lambda_bare' in N:
+    M['LambdaBare'] = f(N['lambda_bare']['lambda_mean'], 2)
+    M['LambdaBareM'] = f(N['lambda_bare']['lambda_minus'], 2); M['LambdaBareZ'] = f(N['lambda_bare']['lambda_zero'], 2)
+    M['LambdaSingle'] = f(N['lambda_eV']['single_db_minus'], 2)
+else:
+    M['LambdaBare'] = '\\pending'
 M['NDB'] = sci(N['n_DB_chip'])
 M['DefectsYr'] = sci(N['pattern_defects_per_year_chip']['Hill_clean_meas'])
 M['DefectsYrPh'] = sci(N['pattern_defects_per_year_chip']['phonon'])

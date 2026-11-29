@@ -4,7 +4,7 @@
   1e-06
  ],
  "N:dft:DB-:Ea": [
-  1.4326290360486382,
+  1.3817074116939239,
   1e-06
  ],
  "N:dft:DB+:Ea": [
@@ -12,7 +12,7 @@
   1e-06
  ],
  "N:dft:DB-:bridge_dE": [
-  1.0909658640495081,
+  1.0399183183043306,
   1e-06
  ],
  "N:tilt:dE_DFT": [
@@ -20,7 +20,7 @@
   1e-06
  ],
  "N:tilt:dE_model_eps5_6": [
-  0.13077246911995338,
+  0.13077246911995383,
   1e-06
  ],
  "N:raw_GB_lam5.0": [
@@ -39,14 +39,6 @@
   9.987439650860352e-07,
   1e-06
  ],
- "N:pattern_defects_per_year_chip:Hill_clean_meas": [
-  7636022.187102849,
-  1e-06
- ],
- "N:anneal_Tmax_C:0.0001:Hill_clean_meas": [
-  122.04265067352634,
-  1e-06
- ],
  "N:E_line_per_wire_op_aJ": [
   0.8781696000000001,
   1e-06
@@ -60,34 +52,34 @@
   1e-09
  ],
  "N:lambda_eV:minus": [
-  0.4379330155534831,
+  0.35647281400218844,
   1e-06
  ],
  "N:tilt:dE_DFT_charge_part": [
   0.11279438814869991,
   1e-06
  ],
- "AD:0.438/phone:fixed_max_ambient_gaming_C": [
-  60.25278568267822,
+ "AD:0.356/phone:fixed_max_ambient_gaming_C": [
+  70.16082286834717,
   0.02
  ],
- "AD:0.438/phone:adaptive_max_ambient_gaming_C": [
-  76.3127088546753,
+ "AD:0.356/phone:adaptive_max_ambient_gaming_C": [
+  86.41620755195618,
   0.02
  ],
- "AD:0.438/laptop:fixed_max_ambient_gaming_C": [
-  91.59194111824036,
+ "AD:0.356/laptop:fixed_max_ambient_gaming_C": [
+  101.873699426651,
   0.02
  ],
- "AD:0.438/laptop:adaptive_max_ambient_gaming_C": [
-  109.99346494674683,
+ "AD:0.356/laptop:adaptive_max_ambient_gaming_C": [
+  119.99999642372131,
   0.02
  ],
- "AD:0.438/desktop:fixed_max_ambient_gaming_C": [
-  114.30143594741821,
+ "AD:0.356/desktop:fixed_max_ambient_gaming_C": [
+  119.99999642372131,
   0.02
  ],
- "AD:0.438/desktop:adaptive_max_ambient_gaming_C": [
+ "AD:0.356/desktop:adaptive_max_ambient_gaming_C": [
   119.99999642372131,
   0.02
  ],
@@ -138,5 +130,53 @@
  "AD:1.5/desktop:adaptive_max_ambient_gaming_C": [
   119.99999642372131,
   0.02
+ ],
+ "N:bare:Ea_fwd": [
+  1.6834644423013287,
+  1e-06
+ ],
+ "N:bare:Ea_bwd": [
+  1.3568180004893975,
+  1e-06
+ ],
+ "N:bare:nu_fwd": [
+  36248322833894.53,
+  1e-06
+ ],
+ "N:bare:nu_bwd": [
+  36835526553420.66,
+  1e-06
+ ],
+ "N:bare:chip_T_limit_C:0.0001": [
+  139.1302017479386,
+  0.0001
+ ],
+ "N:flip:Ea_qm": [
+  0.13490293190329794,
+  1e-06
+ ],
+ "N:flip:Ea_q0": [
+  0.17517145806709777,
+  1e-06
+ ],
+ "N:side:bare_p99_meV": [
+  0.7726648301929738,
+  1e-06
+ ],
+ "N:side:single_db_p99_meV": [
+  6.420132697331066,
+  1e-06
+ ],
+ "N:conv:q0_gamma_pw400": [
+  1.3570245970917085,
+  1e-06
+ ],
+ "N:conv:q0_k221_lcao": [
+  1.414008148664152,
+  1e-06
+ ],
+ "N:lambda_bare:lambda_mean": [
+  0.35647281400218844,
+  1e-06
  ]
 }

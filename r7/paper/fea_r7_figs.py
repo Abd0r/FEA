@@ -31,9 +31,10 @@ def fig1():
     a.plot([-2.2, 2.2], [0, 0], color=PURPLE, lw=3.5, zorder=1)
     a.text(-2.05, 0.15, 'wire', color=PURPLE, fontsize=8)
     for s, filled in ((+1, True), (-1, False)):
-        pts = [(0, s*d), (-ar, s*d), (ar, s*d), (0, s*(d + br)), (0, s*(d - br))]
+        pts = [(0, s*d), (-ar, s*d), (ar, s*d), (0, s*(d + br)), (ar, s*(d + br))]   # bare-dimer sites, far side
         for (x, y) in pts:
-            a.add_patch(Circle((x, y), 0.11, color=ORANGE if filled else 'white', ec=ORANGE, lw=1.2, zorder=3))
+            for dy in (-0.075, 0.075):                                                  # the two DBs of a bare dimer
+                a.add_patch(Circle((x, y + dy), 0.075, color=ORANGE if filled else 'white', ec=ORANGE, lw=1.0, zorder=3))
         a.text(0.62, s*d - 0.1, ('$s$ (rail +)' if s > 0 else r'$\bar s$ (rail $-$)'), fontsize=8)
     a.annotate('', xy=(-1.0, d), xytext=(-1.0, 0), arrowprops=dict(arrowstyle='<->', color=GREY, lw=0.8))
     a.text(-2.05, d/2, '1.54 nm', fontsize=7.5, color=GREY)
@@ -74,29 +75,41 @@ def fig1():
 # ---------------------------------------------------------------- Fig 2  DFT: pattern stability
 def fig2():
     fig, ax = plt.subplots(1, 3, figsize=(11.5, 3.5))
-    for q in ('DB0', 'DB-', 'DB+'):
+    R = os.path.join(HERE, '..', 'dft', 'runs')
+    for q in ('DB0', 'DB+'):
         p = N['dft'][q]['profile']; x = np.linspace(0, 1, len(p))
         ax[0].plot(x, [r['dE'] for r in p], 'o-', color=QC[q], label=f"{QL[q]}  $E_a$ = {N['dft'][q]['Ea']:.2f} eV", ms=4)
-        ax[1].plot(x, [r['dimer'] for r in p], 'o-', color=QC[q], label=QL[q], ms=4)
+    h = json.load(open(os.path.join(R, 'dbm_half.json')))['new_path_energies']   # L -> bridge; mirror gives bridge -> R
+    e = list(h) + list(h[-2::-1]); x = np.linspace(0, 1, len(e))
+    ax[0].plot(x, e, 'o-', color=QC['DB-'], label=f"{QL['DB-']}  $E_a$ = {N['dft']['DB-']['Ea']:.2f} eV", ms=4)
     ax[0].set_xlabel('reaction coordinate (H on atom $i$ → atom $k$)'); ax[0].set_ylabel('energy (eV)')
-    ax[0].legend(frameon=False, loc='lower center', fontsize=6.8); ax[0].set_ylim(-0.45, 1.6); ax[0].set_title('Intra-dimer H hop, CI-NEB'); tag(ax[0], 'a')
-    ax[1].set_xlabel('reaction coordinate'); ax[1].set_ylabel('Si–Si dimer length (Å)')
-    ax[1].legend(frameon=False); ax[1].set_title(r'DB$^-$ breaks the dimer (bridged H)'); tag(ax[1], 'b')
-    T = np.linspace(250, 450, 200); kB = 8.617e-5
-    for q in ('DB0', 'DB-', 'DB+'):
-        Ea = N['dft'][q]['Ea']; f = 0.5 if q == 'DB-' else 1.0
-        lo = 1/(f*10**10.8*np.exp(-Ea/(kB*T)))/3.156e7; hi = 1/(f*10**9.8*np.exp(-Ea/(kB*T)))/3.156e7
-        ph = 1/(f*1e13*np.exp(-Ea/(kB*T)))/3.156e7
-        ax[2].fill_between(T - 273.15, lo, hi, color=QC[q], alpha=0.25)
-        ax[2].plot(T - 273.15, ph, '--', color=QC[q], lw=0.9)
-        ax[2].plot(T - 273.15, np.sqrt(lo*hi), color=QC[q], label=QL[q])
-    ax[2].set_yscale('log'); ax[2].axvline(27, color=GREY, lw=0.6, ls=':')
-    ax[2].set_xlabel('temperature (°C)'); ax[2].set_ylabel('mean time per DB site to one hop (years)')
-    ax[2].set_title('Pattern stability'); ax[2].legend(frameon=False)
+    ax[0].legend(frameon=False, loc='lower center', fontsize=6.8); ax[0].set_ylim(-0.45, 1.6); ax[0].set_title('Intra-dimer H hop (single DB)'); tag(ax[0], 'a')
+    for t_, ls, lab in (('up', '-', 'onto the up atom'), ('down', '--', 'onto the down atom')):
+        r = json.load(open(os.path.join(R, f'hop_q0_{t_}.json'))); E = np.array(r['energies']) - r['energies'][0]
+        ax[1].plot(np.linspace(0, 1, len(E)), E, 'o' + ls, color=QC['DB0'], ms=4, label=lab)
+    B = N['bare']
+    ax[1].annotate('', xy=(0.5, B['Ea_fwd']), xytext=(0.5, 0), arrowprops=dict(arrowstyle='<->', color=GREY, lw=0.7))
+    ax[1].text(0.52, 0.55, f"in\n{B['Ea_fwd']:.2f} eV", fontsize=7, color=GREY)
+    ax[1].annotate('', xy=(1.0, B['Ea_fwd']), xytext=(1.0, B['dE']), arrowprops=dict(arrowstyle='<->', color=GREY, lw=0.7))
+    ax[1].text(0.83, 1.0, f"back\n{B['Ea_bwd']:.2f} eV", fontsize=7, color=GREY, ha='right')
+    ax[1].plot([0.5, 1.0], [B['Ea_fwd']]*2, ':', color=GREY, lw=0.6)
+    ax[1].set_xlabel('reaction coordinate (H: neighbour → bare dimer)'); ax[1].set_ylabel('energy (eV)')
+    ax[1].legend(frameon=False, loc='lower center', fontsize=7); ax[1].set_ylim(-0.2, 1.9)
+    ax[1].set_title('H hop into a bare dimer: uphill, reversible'); tag(ax[1], 'b')
+    T = np.linspace(250, 450, 300); kB = 8.617e-5; yr = 3.156e7
+    kf = B['nu_fwd']*np.exp(-B['Ea_fwd']/(kB*T)); kb = B['nu_bwd']*np.exp(-B['Ea_bwd']/(kB*T))
+    ax[2].plot(T - 273.15, kf/(kf + kb), color=QC['DB0'], label='bare dimer, equilibrium')
+    ax[2].plot(T - 273.15, kf/(kf + kb)*(1 - np.exp(-(kf + kb)*10*yr)), '--', color=QC['DB0'], lw=0.9, label='bare dimer, after 10 years')
+    k1 = N['htst']['DB0']*np.exp(-N['dft']['DB0']['Ea']/(kB*T))
+    ax[2].plot(T - 273.15, 1 - np.exp(-k1*10*yr), color=QC['DB-'], label='single DB: changed side in 10 yr')
+    ax[2].axhline(1e-4, color=GREY, lw=0.6, ls=':')
+    ax[2].set_yscale('log'); ax[2].set_ylim(1e-9, 2); ax[2].axvline(85, color=GREY, lw=0.6, ls=':')
+    ax[2].set_xlabel('chip temperature (°C)'); ax[2].set_ylabel('fraction of sites')
+    ax[2].set_title('Pattern stability'); ax[2].legend(frameon=False, fontsize=6.8, loc='lower right')
     tag(ax[2], 'c')
     fig.tight_layout(); fig.savefig(f'{OUT}/r7_fig2_dft.pdf'); plt.close(fig)
 
-# ---------------------------------------------------------------- Fig 3  retention engineering
+
 def fig3():
     import retention_model as RM
     import fea_chip_sim as S

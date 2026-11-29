@@ -58,7 +58,7 @@ def extra(q):
     if q == 0:
         return dict(mixer=MIX, maxiter=500)
     return dict(mixer=dict(MIX, method='difference'), maxiter=500,
-                occupations={'name': 'fermi-dirac', 'width': 0.05, 'fixmagmom': True})
+                occupations={'name': 'fermi-dirac', 'width': 0.10, 'fixmagmom': True})  # 0.05 stalls at 1e-3.2 (28 Nov)
 
 
 def tags(q, t):

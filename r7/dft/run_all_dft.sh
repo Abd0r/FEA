@@ -6,6 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"; mkdir -p runs
 NP=${NP:-8}; export OMP_NUM_THREADS=1
 G="mpiexec -n $NP gpaw python"
+G6="mpiexec -n 6 gpaw python"      # image-parallel NEB (three images, two ranks each)
 step() { echo "== $(date '+%F %T') $*"; }
 
 step "1. slabs: 4x4 cell, 6 Si layers, one half-passivated dimer (H on left / right atom)"
@@ -63,14 +64,15 @@ step "13. charge offset of the buckled bare dimer (Hirshfeld, site dipole)"
 $G flip.py charges > runs/flip_charges.stdout 2>&1
 
 step "14. buckling-flip barrier, charged and neutral (CI-NEB to the exact mirror image)"
-$G flip.py neb -1 3 > runs/flip_neb_qm.stdout 2>&1
-$G flip.py neb 0 3 > runs/flip_neb_q0.stdout 2>&1
+$G6 flip.py neb -1 3 > runs/flip_neb_qm.stdout 2>&1     # images in parallel: needs a multiple of 3 ranks
+$G6 flip.py neb 0 3 > runs/flip_neb_q0.stdout 2>&1
 
 step "15. H hop into a bare dimer from the neighbouring dimer: final-state relax, then CI-NEB"
-for q in 0 -1; do for t in up down; do tag=hop_$([ $q = 0 ] && echo q0 || echo qm)_$t
-  $G hop.py relax $q $t > runs/${tag}_final.stdout 2>&1
-  $G hop.py neb $q $t 3 > runs/${tag}.stdout 2>&1
-done; done
+# neutral only: the charged final state (DB- + DB0) did not reach self-consistency (see the paper's limitations)
+for t in up down; do tag=hop_q0_$t
+  $G hop.py relax 0 $t > runs/${tag}_final.stdout 2>&1
+  $G6 hop.py neb 0 $t 3 > runs/${tag}.stdout 2>&1
+done
 step "done (R7 additions)"
 
 step "16. DB- barrier, second path variant: bridged intermediate, CI-NEB on the mirrored right half, old saddle on the same jellium"
@@ -80,3 +82,11 @@ step "17. convergence of the intra-dimer barrier: 2x2x1 k-points, jellium window
 $G conv.py lcao kpt jell > runs/conv.stdout 2>&1
 $G conv.py pw > runs/conv_pw.stdout 2>&1
 step "done (R7 checks)"
+
+step "18. HTST prefactors for the H hop into the bare dimer (forward and healing)"
+HTST_IDX=89,88,104 HTST_MIN2=runs/hop_q0_up_final.extxyz HTST_SEED2=88:1,93:-1 \
+  $G htst.py hopq0up runs/bare_buck_q0.extxyz runs/hop_q0_up_band.extxyz 2 0 0.03 > runs/htst_hopq0up.stdout 2>&1
+
+step "19. charge-relaxation energy of a bare-dimer site"
+$G lam_bare.py > runs/lam_bare.stdout 2>&1
+step "done (R7 bare-dimer sites)"

@@ -148,10 +148,15 @@ for lab, f in NEB.items():
     N['dft'][lab] = dict(Ea=r['Ea_fwd'], steps=r['steps'], converged=r['converged'], n_images=len(r['energies']) - 2,
                          profile=band_geometry(f + '_band.extxyz'))
 prof = N['dft']['DB-']['profile']
-mid = len(prof)//2
-N['dft']['DB-']['bridge_dE'] = prof[mid]['dE']
-N['dft']['DB-']['bridge_dimer'] = prof[mid]['dimer']
 N['dft']['DB-']['dimer_endpoint'] = prof[0]['dimer']
+# DB-: the 5-image band's halves followed different paths; dbm_half.py relaxed the bridged intermediate and ran a
+# second CI-NEB on the mirrored path, all on one jellium reference. Both saddles agree (1.382 / 1.383 eV).
+dh = J('dbm_half.json')
+from ase.io import read as _rd
+_M = _rd(os.path.join(RUNS, 'dbm_bridge.extxyz'))
+N['dft']['DB-'].update(Ea=dh['Ea_DBminus'], Ea_old_band=N['dft']['DB-']['Ea'], saddle_old=dh['old_saddle'],
+                       saddle_new=dh['new_saddle'], bridge_dE=dh['bridge'], bridge_dimer=float(_M.get_distance(89, 93, mic=True)),
+                       second_path_converged=dh['converged'], old_band_asymmetry_A=max(dh['old_band_asymmetry_A']))
 sp = J('spin_fix.json')
 N['dft']['spin_check'] = dict(Ea_spin=sp['Ea_spin_corrected'], magmom_min=sp['points']['0']['magmom'],
                               magmom_saddle=sp['points'][str(sp['saddle_image'])]['magmom'])
@@ -165,25 +170,82 @@ N['dft']['DB_atom_dz_on_charging'] = {'DB-': _dz('qm'), 'DB+': _dz('qp')}
 
 # pattern stability: rate of one H hop per DB site (Arrhenius), prefactor range
 NU = {'Hill_clean_meas': 10**10.3, 'Hill_low': 10**9.8, 'Hill_high': 10**10.8, 'phonon': 1e13}
+# harmonic transition-state (Vineyard) prefactors computed for this hop (htst.py, delta 0.03 A); DB+ not computed
+_h0, _hm = J('htst_q0_d03.json'), J('htst_qm_d03.json')
+NU_HTST = {'DB0': _h0['nu_Hz'], 'DB-': _hm['nu_Hz'], 'DB+': 1e13}
+N['htst'] = dict(DB0=_h0['nu_Hz'], DBm=_hm['nu_Hz'], DBm_delta001=J('htst_qm.json')['nu_Hz'])
 def hop_rate(Ea, nu, T=300.0, two_saddles=False):
     r = nu*math.exp(-Ea/(kB*T)); return r/2 if two_saddles else r
 N['stability'] = {}
 for lab in ('DB0', 'DB-', 'DB+'):
     Ea = N['dft'][lab]['Ea']; two = lab == 'DB-'   # DB- passes a bridged intermediate: half its arrivals return
+    nus = dict(NU, htst=NU_HTST[lab])
     N['stability'][lab] = {k: dict(rate_per_s=hop_rate(Ea, nu, two_saddles=two),
                                    per_DB_year=hop_rate(Ea, nu, two_saddles=two)*YEAR,
-                                   mean_life_yr=1/hop_rate(Ea, nu, two_saddles=two)/YEAR) for k, nu in NU.items()}
+                                   mean_life_yr=1/hop_rate(Ea, nu, two_saddles=two)/YEAR) for k, nu in nus.items()}
+    N['stability'][lab]['side_flips_per_DB_year_82C'] = hop_rate(Ea, NU_HTST[lab], T=355.15, two_saddles=two)*YEAR
 DB_PER_BIT = 10                                   # two five-DB Blocks per dual-rail bit
 N['n_DB_chip'] = RAW_BITS*DB_PER_BIT
 N['pattern_defects_per_year_chip'] = {k: N['stability']['DB0'][k]['per_DB_year']*N['n_DB_chip'] for k in NU}
 # DB+ design rule: positive occupancy fraction f+ at which DB+ hops equal DB0 hops
-N['f_plus_max'] = {k: N['stability']['DB0'][k]['rate_per_s']/N['stability']['DB+'][k]['rate_per_s'] for k in NU}
+N['f_plus_max'] = {k: N['stability']['DB0'][k]['rate_per_s']/N['stability']['DB+'][k]['rate_per_s'] for k in list(NU) + ['htst']}
 
 # bonding / anneal limit: highest temperature for a 1 h anneal moving at most a fraction F of DBs
 def T_max(Ea, nu, t, F):
     return Ea/(kB*math.log(nu*t/F))
 N['anneal_Tmax_C'] = {f'{F:g}': {k: T_max(N['dft']['DB0']['Ea'], nu, 3600.0, F) - 273.15 for k, nu in NU.items()}
                       for F in (1e-6, 1e-4, 1e-2)}
+
+# ---- bare-dimer Block sites (29 Nov) ----
+# A single-DB site changes side by the intra-dimer hop above (HTST: about 10 per DB-year at 82 C), and the side-flip
+# model (../opt/side_flip.py) shows single-DB Blocks fail the resonance budget once sides randomise. Bare-dimer sites
+# (both H removed) have no side; their damage channel is an H atom of the neighbouring dimer hopping in (hop.py),
+# which is uphill and hops back (self-healing).
+hu, hd, hh = J('hop_q0_up.json'), J('hop_q0_down.json'), J('htst_hopq0up_d03.json')
+Ef, Eb = min(hu['Ea_fwd'], hd['Ea_fwd']), min(hu['Ea_bwd'], hd['Ea_bwd'])
+nf, nb = hh['nu_Hz'], hh['nu_rev_Hz']
+def bare_rates(T):
+    kf, kb = nf*math.exp(-Ef/(kB*T)), nb*math.exp(-Eb/(kB*T)); return kf, kb
+def bare_frac(T, t):
+    kf, kb = bare_rates(T); return kf/(kf + kb)*(1 - math.exp(-(kf + kb)*t))
+def T_limit(F, t):
+    lo, hi = 250.0, 900.0
+    if bare_frac(hi, t) < F: return None
+    for _ in range(80):
+        mid = 0.5*(lo + hi); lo, hi = (mid, hi) if bare_frac(mid, t) < F else (lo, mid)
+    return lo
+SITES_PER_BIT = 10                                 # two five-site Blocks per dual-rail bit
+B = dict(Ea_fwd=Ef, Ea_bwd=Eb, dE=min(hu['dE'], hd['dE']), Ea_fwd_up=hu['Ea_fwd'], Ea_fwd_down=hd['Ea_fwd'],
+         nu_fwd=nf, nu_bwd=nb, imag_saddle_cm=[x[1] for x in hh['saddle']['freqs_cm'] if x[1] > 0],
+         converged=hu['converged'] and hd['converged'], E_final_BS_minus_relax_meV=(hu['energies'][-1] - hu['E_final_relax'])*1e3)
+for T in (300.0, 358.15, 383.15):
+    kf, kb = bare_rates(T)
+    B[f'T{T-273.15:.0f}C'] = dict(damage_per_site_year=kf*YEAR, damage_life_yr=1/kf/YEAR, heal_time_s=1/kb,
+                                   f_eq=kf/(kf + kb), f_10yr=bare_frac(T, 10*YEAR))
+B['damaged_sites_chip_85C'] = B['T85C']['f_10yr']*RAW_BITS*SITES_PER_BIT
+B['chip_T_limit_C'] = {f'{F:g}': (lambda x: None if x is None else x - 273.15)(T_limit(F, 10*YEAR)) for F in (1e-2, 1e-4, 1e-6)}
+B['anneal_T_limit_C'] = {f'{F:g}': (lambda x: None if x is None else x - 273.15)(T_limit(F, 3600.0)) for F in (1e-6, 1e-4, 1e-2)}
+N['bare'] = B
+# buckling flips of the bare dimer (flip.py): each electron pass sees a frozen snapshot
+fq, f0 = J('flip_neb_qm.json'), J('flip_neb_q0.json')
+N['flip'] = dict(Ea_qm=fq['Ea'], Ea_q0=f0['Ea'], conv=fq['converged'] and f0['converged'],
+                 period_ps_qm=1e12/(1e13*math.exp(-fq['Ea']/(kB*300))), period_ps_q0=1e12/(1e13*math.exp(-f0['Ea']/(kB*300))))
+fc = J('flip_charges.json')
+N['flip']['offset_near'] = fc['offset_occupied']; N['flip']['offset_dimer'] = fc['states']['qm_at_qm']['p_dimer_eA']/1.125
+# side-flip model (Monte Carlo over random sides / buckling of every site)
+sf = json.load(open(os.path.join(HERE, '..', 'opt', 'side_flip.json')))
+_orig = [r for r in sf['sweep'] if r['geom'] == 'orig' and r['off'] == 1.0]
+_far = [r for r in sf['dft_case']['rows'] if r['geom'] == 'far']
+N['side'] = dict(budget_meV=sf['geometry']['budget_meV'], single_db_p99_meV=_orig[0]['absorber_p99_meV'],
+                 single_db_over=_orig[0]['absorber_over'], single_db_pass_max=max(r['pass_frac'] for r in _orig),
+                 bare_p99_meV=max(r['absorber_p99_meV'] for r in _far), bare_loss_p99=max(r['loss_p99'] for r in _far),
+                 bare_pass=min(r['pass_frac'] for r in _far), t_meV=sf['dft_case']['t_meV'])
+# convergence of the barrier against k-points, basis and jellium window (conv.py)
+cv = J('conv.json')
+N['conv'] = {k: v['Ea'] for k, v in cv.items()}
+lb = J('lam_bare.json')
+if lb:
+    N['lambda_bare'] = lb
 
 # neighbour-charge tilt: DFT vs screened point charges at the relaxed distances
 t2 = J('tilt_qm2_L.json'), J('tilt_qm2_R.json')
@@ -215,6 +277,11 @@ if cc:
     lam_m = 0.5*(cc['lam']['neutral, at DB- geometry'] + cc['lam']['DB- at neutral geometry'])
     lam_p = 0.5*(cc['lam']['neutral, at DB+ geometry'] + cc['lam']['DB+ at neutral geometry'])
     N['lambda_eV'] = dict(minus=lam_m, plus=lam_p)
+    # the design uses bare-dimer sites, so the retention / chip models take the bare-dimer lambda (29 Nov);
+    # the single-DB value stays for comparison
+    if 'lambda_bare' in N:
+        N['lambda_eV']['single_db_minus'] = lam_m
+        N['lambda_eV']['minus'] = N['lambda_bare']['lambda_mean']
 
 if __name__ == '__main__':
     json.dump(N, open('numbers_r7.json', 'w'), indent=1, default=float)

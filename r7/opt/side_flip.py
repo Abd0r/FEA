@@ -131,6 +131,19 @@ if __name__ == '__main__':
                 row = dict(geom=g, off=off, t_meV=t*1e3, absorber_p99_meV=ab['p99_meV'],
                            absorber_over=ab['frac_over_budget'], **wt)
                 out['sweep'].append(row); print(row, flush=True)
+    # 3. the DFT case (29 Nov): bare-dimer Block sites. Side offset of the charged dimer from Hirshfeld site dipoles
+    #    (near region / dimer only), wire hopping = the empty pi* band of the DFT bare-dimer wire.
+    fc = json.load(open(os.path.join(HERE, '..', 'dft', 'runs', 'flip_charges.json')))
+    wb = json.load(open(os.path.join(HERE, '..', 'dft', 'runs', 'wire_band.json')))
+    offs = (fc['offset_occupied'], fc['states']['qm_at_qm']['p_dimer_eA']/(10*half))
+    out['dft_case'] = dict(offsets=list(offs), t_meV=wb['t_pistar_eV']*1e3, rows=[])
+    for g in ('far', 'line'):
+        for off in offs:
+            P.update(geom=g, off=off, t=wb['t_pistar_eV'])
+            ab = absorber_test('even', n_mc=400); wt = wire_test('even', n_mc=60)
+            row = dict(geom=g, off=off, t_meV=P['t']*1e3, absorber_p99_meV=ab['p99_meV'],
+                       absorber_over=ab['frac_over_budget'], **wt)
+            out['dft_case']['rows'].append(row); print('dft', row, flush=True)
     P.update(geom='orig', off=1.0, t=0.020)
     r = 4*b
     out['single_flip_partner_meV'] = float((V(r - 2*half) - V(r))*1e3)
