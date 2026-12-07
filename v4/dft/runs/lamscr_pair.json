@@ -1,0 +1,8 @@
+{
+ "E_m": -645.0969181333787,
+ "E_mm": -640.1250403991584,
+ "E_0": -644.0776043379255,
+ "U_eV": 5.991191529673415,
+ "lambda_mean_m_mm": null,
+ "note": "single points (-/2- lambda) not converged; stopped by hand 30 Nov 05:07. U from relaxed energies on one jellium window."
+}

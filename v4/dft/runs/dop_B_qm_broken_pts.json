@@ -1,0 +1,8 @@
+{
+ "species": "B",
+ "charge": -1,
+ "start": "broken",
+ "duplicate_of": "dop_B_qm_near",
+ "lambda_mean": 0.26334379579543565,
+ "note": "Not computed: the broken start (B-dimer 2.79 A) relaxed back to the near minimum (B-dimer 2.014 A, dz -0.872, max atom displacement 0.03 A, E within 7 meV at fmax 0.08). Same state, so lambda = dop_B_qm_near_pts. Stub written by hand 30 Nov 18:10 IST to skip the redundant single points."
+}

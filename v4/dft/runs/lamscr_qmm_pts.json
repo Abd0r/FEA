@@ -1,0 +1,14 @@
+{
+ "charge": -2,
+ "E_q_at_q": -640.1250403991584,
+ "E_q_at_0": -639.2939018029405,
+ "E_0_at_q": -642.8557539760347,
+ "E_0_at_0": -644.0776043379255,
+ "lambda_charged_side": 0.8311385962178974,
+ "lambda_neutral_side": 1.2218503618908017,
+ "lambda_mean": 1.0264944790543495,
+ "magmom_q_at_0": -9.126542566771887e-13,
+ "U_adiabatic_eV_note": "E(-1) from bare_buck_qm uses its own jellium window; check before quoting",
+ "U_adiabatic_eV": 5.990801133961668,
+ "lambda_per_electron": 0.5132472395271748
+}

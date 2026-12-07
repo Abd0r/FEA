@@ -1,0 +1,10 @@
+{
+ "species": "B",
+ "charge": -1,
+ "start": "near",
+ "lambda_charged_side": 0.2609583712225003,
+ "lambda_neutral_side": 0.265729220368371,
+ "lambda_mean": 0.26334379579543565,
+ "E_q": -646.4206354196019,
+ "E_0": -644.9032552948829
+}

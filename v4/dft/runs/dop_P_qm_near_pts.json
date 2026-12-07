@@ -1,0 +1,15 @@
+{
+ "species": "P",
+ "charge": -1,
+ "start": "near",
+ "lambda_charged_side": 0.3248,
+ "lambda_neutral_side": 0.463,
+ "lambda_neutral_side_range": [0.412, 0.479],
+ "lambda_mean": 0.394,
+ "lambda_mean_range": [0.368, 0.401],
+ "E_q": -645.374158295899,
+ "E_0": -644.3031363246829,
+ "E_q_at_0": -645.049365,
+ "E_0_at_q_estimate": -643.840016,
+ "note": "Written by hand 1 Dec 12:55. E(-1 at neutral geom) converged (26 SCF iterations, extrapolated energy). E(0 at -1 geom) did NOT converge: 500 iterations, oscillating magmom ~ -0.4 (nearly flat dimer, dz -0.06 A, near-diradical neutral); energy = median of the last 100 iterations, range -643.891..-643.824 -> lambda_neutral 0.41-0.48. Uncertainty ~0.03 eV on lambda_mean, irrelevant against the 1.16 eV target."
+}
