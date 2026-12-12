@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Publication-grade figures for FEA-V4 (Main Figs. 1-5 and SI Figs. S1-S2).
-Uses a cohesive, colorblind-safe Okabe-Ito / Nature Portfolio palette with
+Uses a cohesive, colorblind-safe Okabe-Ito palette with
 perceptually uniform colormaps, paired light/dark hue tints, subtle grids,
 white-edged markers, and generous typography spacing.
 """
@@ -24,7 +24,7 @@ V4 = json.load(open(os.path.join(OPT, 'fea_v4_results.json')))
 UPG = json.load(open(os.path.join(OPT, 'fea_v4_upgrades.json')))
 R7 = json.load(open(os.path.join(HERE, 'numbers_r7.json')))
 
-# Cohesive Okabe-Ito / Nature Portfolio colorblind-safe palette
+# Cohesive Okabe-Ito colorblind-safe palette
 NAVY      = '#005A8D'   # Primary cobalt/navy
 NAVY_LT   = '#A6CEE3'   # Light tint of navy
 VERMILION = '#D55E00'   # High-contrast warm vermilion
